@@ -135,7 +135,7 @@ raise notice '%',str;
 
 <a name="pw2Uj"></a>
 # 常用函数
-> 所有函数查看 官方文档 ： [https://www.postgresql.org/docs/13/functions.html](https://www.postgresql.org/docs/13/functions.html) 
+> 所有函数查看 官方文档 ： [http://www.postgres.cn/docs/13/) 
 
 | 返回非空值 | coalesce | coalesce(A,B) | 当参数A为Null返回参数B | 当A |
 | --- | --- | --- | --- | --- |
