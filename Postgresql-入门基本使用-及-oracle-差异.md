@@ -42,7 +42,50 @@ create extension pg_stat_statements;
 
 <a name="NeTU8"></a>
 # 系统数据查询
-查询最耗时
+<a name="oINoG"></a>
+### 查询系统配置
+```plsql
+select * from pg_settings  
+```
+<a name="iydHW"></a>
+### 查询系统配置文件路径
+```plsql
+select * from pg_file_settings where  name ='TimeZone';
+```
+<a name="VPsPw"></a>
+### 查询最耗时SQL表
+```plsql
+select *  from pg_stat_statements;
+```
+<a name="hfpJq"></a>
+### 查询锁表
+```plsql
+
+select *  from pg_stat_activity where wait_event is not null;
+```
+<a name="ZSeJn"></a>
+### 查询所有表及字段
+```plsql
+SELECT info.table_name                                        AS "表名",
+       CASE
+           WHEN const.constraint_name IS NULL THEN ''::text
+           ELSE 'p'::text
+           END                                                AS pk,
+       info.column_name                                       AS "列名",
+       info.udt_name                                          AS "数据类型",
+       COALESCE(info.character_maximum_length::integer, 9999) AS "数据长度",
+       CASE
+           WHEN info.is_nullable::text = 'YES'::text THEN '是'::text
+           ELSE '否'::text
+           END                                                AS "允许为空"
+FROM information_schema.columns info
+         LEFT JOIN information_schema.tables tables ON tables.table_name::name = info.table_name::name
+         LEFT JOIN information_schema.constraint_column_usage const
+                   ON const.table_name::name = tables.table_name::name AND const.column_name::name = info.column_name::name
+WHERE tables.table_type::text = 'BASE TABLE'::text
+ORDER BY info.table_name;
+
+```
 <a name="biZFT"></a>
 # 存储过程和函数
 postgresql  在 13 以前没有存储过程，所有统一使用函数，13的以后的存储过程 和 函数基本一样<br />所以我们项目还是 统一将 存储过程也创建成函数，plv8 和 python 用存储过程
@@ -115,9 +158,112 @@ raise notice '%',str;
 ---
 
 <a name="cA7uT"></a>
-# 自定义函数
+# 自定义函数模板
+<a name="p57m5"></a>
+### 调用函数
+```plsql
+select return_basic() ; --返回字段
+select *  from  return_basic() ; --返回表
+```
+<a name="IZxV4"></a>
+### 返回基本类型
+```plsql
+create function return_basic()
+    returns integer
+as
+$function$
+declare
+    out integer;
+begin
 
+    out := 1;
+    return out;
+end;
+$function$ language plpgsql;
+```
+<a name="bcPum"></a>
+### 返回自定义类型
+** **
+```plsql
+--创建自定义类型
+create type type_person as
+(
+    iid   varchar(100),
+    cname varchar(200)
+);
+```
+```plsql
+--模板1 
+create function return_type() returns
+    SETOF type_person
+    language plpgsql
+as
+$function$
+declare
+    row type_person;
+    cur cursor for select iid,cname from as_person;
+begin
+    for row in cur loop
+        return  next  row;
+    end loop;
+    return ;
+end;
+$function$;
+```
+```plsql
+--模板2 动态SQL
+create function return_type()
+    returns SETOF 你的自定义类型
+as
+$function$
+declare
+    csql text;
 
+begin 
+    csql := '你的SQL';
+
+    return query execute csql;
+    return ;
+end;
+$function$     language plpgsql;
+```
+<a name="VdDMB"></a>
+### 返回游标
+```plsql
+create function return_cursor(OUT curs refcursor  ) 
+ returns refcursor
+
+as
+$$
+declare
+ 
+begin 
+    open curs for  execute  '你的SQL';
+end
+$$ language plpgsql;
+```
+
+---
+
+<a name="E3VEZ"></a>
+# 其他
+<a name="RiyE9"></a>
+### 日期加减
+postgresql 有一个数据类型 interval  时间间隔，利用这个 类型可以轻松进行 日期的操作
+```plsql
+select now() - '1 year'::interval ;
+
+select now() - '1 day 23 hour'::interval;
+```
+<a name="VqgiN"></a>
+### 类型转换
+可以使用 :: 符号进行类型转换
+```plsql
+--函数显示转换
+select cast(now() as varchar(10));
+--::快捷转换 建议用这个
+select  now()::varchar(10);
+```
 
 ---
 
@@ -152,4 +298,3 @@ pg_dump --host 127.0.0.1 --port 5432 --username cqpt --file D:\Temp\backup --for
 --还原数据 到指定 用户 指定 数据库
 psql --username cqpt --set  ON_ERROR_STOP=on --file D:\PostgreSQL\backup cqpt_database
 ```
-
