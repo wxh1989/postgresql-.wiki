@@ -104,7 +104,7 @@ select 1 ;
 | oracle类型 | pg数据类型 | 备注 |
 | --- | --- | --- |
 | varchar2,nvarchar2 | varchar |  |
-| clob | text |  |
+| clob | text | text 和 varchar没有存储限制上没有区别，建议使用 varchar 不给长度 |
 | char(1) | boolean |  |
 | date | date 或 timestamp | date：值存储到日期<br />​timestamp： 存储到时间 |
 | number | numeric | ​<br /> |
@@ -124,6 +124,30 @@ oracle中可能出现 同样是字符，出现字符集不相等的时候，通�
 | sysdate | now() |  |
 | listagg | string_agg |  |
 
+<a name="zIHgK"></a>
+#### 代码块  begin end;
+oracle 的代码块是 declare begin end;<br />postgresql 的代码块如下
+```plsql
+do
+$do$
+    declare
+       
+    begin
+        
+    end;
+$do$;
+```
+<a name="lzrS8"></a>
+#### 字符串拼接
+> 在 Oracle 拼接字符串，遇到字符串单带**单引号**的，拼接起来需要 将2两边的单引号 对上，异常麻烦
+> 在 postgresql 中 提供了 **$$ **符号,被 **$$包裹的 单引号 只是作为字符使用**
+
+```plsql
+--其他数据库拼接单引号。此SQL的单引号异常复杂
+select 'to_char(now(),'''  || 'yyyy-dd-mm' ||  ''')' ;
+--postgresql 的拼接单引号,postgresql 也支持 上面的SQL语句
+select $$to_char(now(),'$$ ||$$yyyy-dd-mm$$|| $$')$$;
+```
 <a name="jWCwZ"></a>
 #### 文本输出语句
 ```plsql
@@ -135,7 +159,7 @@ raise notice '%',str;
 
 <a name="pw2Uj"></a>
 # 常用函数
-> 所有函数查看 官方文档 ： [http://www.postgres.cn/docs/13/) 
+> 所有函数查看 官方文档 ：[http://www.postgres.cn/docs/13/](http://www.postgres.cn/docs/13/)
 
 | 返回非空值 | coalesce | coalesce(A,B) | 当参数A为Null返回参数B | 当A |
 | --- | --- | --- | --- | --- |
@@ -263,6 +287,44 @@ select now() - '1 day 23 hour'::interval;
 select cast(now() as varchar(10));
 --::快捷转换 建议用这个
 select  now()::varchar(10);
+```
+<a name="puUM9"></a>
+### 返回询前N行
+<a name="yg3z4"></a>
+#### row_number()  函数
+> 返回行号
+
+```plsql
+select *  from (
+    select row_number() over () as row_num,cname from aa_data
+) as a where row_num <= 5
+```
+<a name="Wc0Us"></a>
+#### limit 关键字
+> 提取前N行数据
+
+```plsql
+select cname from aa_data   limit 5;
+```
+<a name="hkNRP"></a>
+### 分页
+> 分页功能 用到 **limit **和 **offset** 2个关键字组合使用
+> limit 已做过讲解，**offset** 作用是从第几行开始返回数据
+
+```plsql
+do 
+$$
+    declare 
+        page_count int; --每页行数
+        current_page int; --当前页
+        page_star_row int; --当前页起始行
+    begin
+        page_star_row := page_count * current_page;
+
+        select cname from aa_data  limit page_count offset page_star_row;
+
+    end;
+$$;
 ```
 
 ---
